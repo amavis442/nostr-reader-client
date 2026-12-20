@@ -91,20 +91,36 @@
 				return res.json()
 			})
 			.then((response) => {
-				console.log('Json is ', response)
-				let profile = JSON.parse(response.data.content)
-				name = profile.name
-				about = profile.about
-				picture = profile.picture
-				nip05 = profile.nip05
-				displayname = profile.display_name
-				website = profile.website
-				lud16 = profile.lud16
+				if (response.status !== 'ok') {
+					throw new Error(response.message ?? 'No metadata found')
+				}
+				// The kind 0 profile is the JSON content of the nostr event.
+				fillForm(JSON.parse(response.data.event.content))
 				return response
 			})
 			.catch((err) => {
 				console.error('error', err)
+				addToast({
+					message: `Could not load metadata: ${err.message}`,
+					type: 'error',
+					dismissible: true,
+					timeout: 3000
+				})
 			})
+	}
+
+	/**
+	 * Fills the form from a profile; missing or null fields become empty.
+	 * @param profile profile with NIP-01 field names (name, display_name, ...)
+	 */
+	function fillForm(profile: Record<string, string | null | undefined>) {
+		name = profile.name ?? ''
+		about = profile.about ?? ''
+		picture = profile.picture ?? ''
+		nip05 = profile.nip05 ?? ''
+		displayname = profile.display_name ?? ''
+		website = profile.website ?? ''
+		lud16 = profile.lud16 ?? ''
 	}
 
 	onMount(async () => {
@@ -118,15 +134,8 @@
 				return res.json()
 			})
 			.then((response) => {
-				console.log('Json is ', response)
 				const profile = response.data
-				name = profile.name
-				about = profile.about
-				picture = profile.picture
-				nip05 = profile.nip05
-				displayname = profile.display_name
-				website = profile.website
-				lud16 = profile.lud16
+				fillForm(profile)
 				return profile
 			})
 			.catch((err) => {
